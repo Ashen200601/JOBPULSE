@@ -1,6 +1,3 @@
 import streamlit as st
+st.switch_page("pages/landing.py")
 
-
-print('test')
-
-print("Mama kariyek hutto by certified softwere engineer")
