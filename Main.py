@@ -1,6 +1,9 @@
 import streamlit as st
 
+from database.connection import Base, engine
+from data.User import User
 
-print('test')
+Base.metadata.create_all(bind=engine)
 
-print("Mama kariyek hutto by certified softwere engineer")
+st.title("JOB PULSE")
+st.success("Database connected!")

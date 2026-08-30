@@ -1,0 +1,60 @@
+import streamlit as st
+
+from service.User_service import user_Login
+
+
+
+
+st.title("🔐 JOB PULSE Login")
+
+st.write("Login to your account")
+
+
+with st.form("login_form"):
+
+    email = st.text_input(
+        "Email"
+    )
+
+    password = st.text_input(
+        "Password",
+        type="password"
+    )
+
+    login_button = st.form_submit_button(
+        "Login"
+    )
+
+
+if login_button:
+
+    if not email or not password:
+
+        st.error(
+            "Please enter your email and password."
+        )
+
+    else:
+
+        user = user_Login(
+            email,
+            password
+        )
+
+        if user:
+
+            st.session_state["logged_in"] = True
+            st.session_state["user_id"] = user.id
+            st.session_state["user_email"] = user.email
+
+            st.success(
+                f"Welcome {user.email}! 🎉"
+            )
+
+            st.switch_page("Main.py")
+
+        else:
+
+            st.error(
+                "Invalid email or password."
+            )
