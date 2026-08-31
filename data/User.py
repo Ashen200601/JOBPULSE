@@ -1,4 +1,5 @@
 from sqlalchemy import Column, Integer, String
+from sqlalchemy.orm import relationship
 
 from database.connection import Base
 
@@ -18,16 +19,21 @@ class User(Base):
         nullable=False
     )
 
-    age = Column(
-        Integer
+    age = Column(Integer)
+
+    course = Column(String(100))
+
+    role = Column(String(100))
+
+    password = Column(String(100))
+
+    profile = relationship(
+        "UserProfile",
+        back_populates="user",
+        uselist=False
     )
 
-    course = Column(
-        String(100)
-    )
-
-
-    
-    password = Column(
-        String(100)
+    posts = relationship(
+        "Post",
+        back_populates="user"
     )

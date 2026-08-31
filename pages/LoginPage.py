@@ -5,7 +5,7 @@ from service.User_service import user_Login
 
 
 
-st.title("🔐 JOB PULSE Login")
+st.title("JOB PULSE Login")
 
 st.write("Login to your account")
 
@@ -46,6 +46,7 @@ if login_button:
             st.session_state["logged_in"] = True
             st.session_state["user_id"] = user.id
             st.session_state["user_email"] = user.email
+            st.session_state["user_role"] = user.role
 
             st.success(
                 f"Welcome {user.email}! 🎉"
