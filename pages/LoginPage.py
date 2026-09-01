@@ -1,8 +1,10 @@
 import streamlit as st
 
 from service.User_service import user_Login
+from components.style import apply_style
 
 
+apply_style()
 
 
 st.title("JOB PULSE Login")

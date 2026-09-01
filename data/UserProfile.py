@@ -58,14 +58,14 @@ class UserProfile(Base):
         unique=True
     )
 
+    # personal fields — only used for non-employer roles;
+    # employers use the company_* fields instead
     name = Column(
-        String(150),
-        nullable=False
+        String(150)
     )
 
     birthday = Column(
-        Date,
-        nullable=False
+        Date
     )
 
     nic = Column(
@@ -78,6 +78,22 @@ class UserProfile(Base):
 
     profile_photo = Column(
         String(500)
+    )
+
+    company_name = Column(
+        String(200)
+    )
+
+    company_description = Column(
+        String(1000)
+    )
+
+    company_website = Column(
+        String(300)
+    )
+
+    company_location = Column(
+        String(200)
     )
 
     user = relationship(

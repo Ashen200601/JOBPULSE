@@ -30,6 +30,11 @@ class User(Base):
 
     password = Column(String(100))
 
+    points = Column(
+        Integer,
+        default=0
+    )
+
     role = relationship(
         "Role",
         back_populates="users"
@@ -43,5 +48,10 @@ class User(Base):
 
     posts = relationship(
         "Post",
+        back_populates="user"
+    )
+
+    vacancies = relationship(
+        "Vacancy",
         back_populates="user"
     )

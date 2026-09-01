@@ -36,19 +36,23 @@ def user_register(
             role_id=role_id
         )
 
-        user.profile = UserProfile(
-            name=full_name,
-            birthday=birthday,
-            nic=nic
-        )
+        # employers don't get a personal profile at signup — they set up
+        # a company profile after logging in instead
+        if full_name:
 
-        if specialization_ids:
+            user.profile = UserProfile(
+                name=full_name,
+                birthday=birthday,
+                nic=nic
+            )
 
-            user.profile.specializations = db.query(
-                Specilizations
-            ).filter(
-                Specilizations.id.in_(specialization_ids)
-            ).all()
+            if specialization_ids:
+
+                user.profile.specializations = db.query(
+                    Specilizations
+                ).filter(
+                    Specilizations.id.in_(specialization_ids)
+                ).all()
 
         db.add(user)
 

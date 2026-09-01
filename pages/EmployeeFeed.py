@@ -1,7 +1,5 @@
 import streamlit as st
 
-
-
 from database.connection import SessionLocal
 from sqlalchemy.orm import joinedload
 from components.navbar import navbar
@@ -25,7 +23,7 @@ current_user_id = st.session_state["user_id"]
 navbar()
 
 
-st.title(" Employee Feed")
+st.title("Employee Feed")
 
 st.write(
     "See what other employees are sharing on JOB PULSE."
@@ -64,97 +62,89 @@ else:
 
     for post in posts:
 
+        user = post.user
+
+        profile = user.profile
+
+        author = (
+            (profile.name or profile.company_name)
+            if profile and (profile.name or profile.company_name)
+            else user.email
+        )
+
+        author = author.replace("*", "").replace("_", "").strip()
+
+        specialization_text = (
+            ", ".join(
+                specialization.name
+                for specialization in profile.specializations
+            )
+            if profile and profile.specializations
+            else None
+        )
+
+
         with st.container(border=True):
 
-
-
-            user = post.user
-
-            profile = user.profile
-
-
-            col1, col2 = st.columns(
-                [1, 5]
+            avatar_col, meta_col = st.columns(
+                [1, 9],
+                vertical_alignment="center"
             )
 
-
-            with col1:
+            with avatar_col:
 
                 if profile and profile.profile_photo:
 
                     st.image(
                         profile.profile_photo,
-                        width=70
+                        width=44
                     )
 
                 else:
 
-                    st.write("👤")
+                    st.markdown("### 👤")
 
+            with meta_col:
 
-            with col2:
+                st.markdown(f"**{author}**")
 
-                if profile:
-
-                    st.subheader(
-                        profile.name
-                    )
-
-                    if profile.specializations:
-
-                        st.caption(
-                            ", ".join(
-                                specialization.name
-                                for specialization in profile.specializations
-                            )
-                        )
-
-                else:
-
-                    st.subheader(
-                        user.email
-                    )
-
-
-
-
-            st.caption(
-                post.created_at.strftime(
-                    "%B %d, %Y at %I:%M %p"
+                line = post.created_at.strftime(
+                    "%b %d, %Y · %I:%M %p"
                 )
-            )
+
+                if specialization_text:
+
+                    line = f"{specialization_text}  ·  {line}"
+
+                st.caption(line)
 
 
+            if post.category:
 
+                st.caption(f"🏷️ {post.category}")
 
-            st.write(
-                post.content
-            )
-
-
-
+            st.write(post.content)
 
             if post.image_path:
 
                 st.image(
                     post.image_path,
-                    use_container_width=True
+                    width=400
                 )
 
 
+            like_col, comment_col, _ = st.columns([1, 1.2, 5])
 
-            col1, col2 = st.columns(2)
-
-            with col1:
+            with like_col:
 
                 st.button(
-                    "Like",
+                    "👍 Like",
                     key=f"like_{post.id}"
                 )
 
-            with col2:
+            with comment_col:
 
                 st.button(
-                    "Comment",
+                    "💬 Comment",
                     key=f"comment_{post.id}"
                 )

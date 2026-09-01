@@ -9,6 +9,32 @@ ROLE_NAMES = [
 ]
 
 
+
+SPECIALIZATION_MATCH_POINTS = 10
+SPECIALIZATION_MISMATCH_POINTS = 5
+
+
+CATEGORY_POINTS = {
+    "Professional Experience": 10,
+    "Professional Qualification": 8,
+    "Self Development": 7,
+    "Entertainment": 3
+}
+
+
+def calculate_post_points(specialization_matches, category):
+
+    specialization_score = (
+        SPECIALIZATION_MATCH_POINTS
+        if specialization_matches
+        else SPECIALIZATION_MISMATCH_POINTS
+    )
+
+    category_score = CATEGORY_POINTS.get(category, 0)
+
+    return specialization_score * category_score
+
+
 def seed_roles():
 
     db = SessionLocal()

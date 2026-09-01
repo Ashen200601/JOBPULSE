@@ -15,6 +15,11 @@ if not st.session_state.get("logged_in", False):
     st.switch_page("pages/LoginPage.py")
 
 
+if st.session_state.get("user_role") == "employer":
+
+    st.switch_page("pages/CompanyProfile.py")
+
+
 user_id = st.session_state["user_id"]
 
 

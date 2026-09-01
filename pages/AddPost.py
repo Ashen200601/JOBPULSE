@@ -4,7 +4,12 @@ import streamlit as st
 import os
 
 from database.connection import SessionLocal
+from sqlalchemy.orm import joinedload
 from data.Post import Post
+from data.User import User
+from data.UserProfile import UserProfile
+from data.Specilizations import Specilizations
+from data.data import calculate_post_points, CATEGORY_POINTS
 from components.navbar import navbar
 
 
@@ -16,9 +21,46 @@ if not st.session_state.get("logged_in", False):
     )
 
 
+if st.session_state.get("user_role") == "employer":
+
+    st.switch_page("pages/Account.py")
+
+
 user_id = st.session_state["user_id"]
 
 navbar()
+
+db = SessionLocal()
+
+profile = db.query(UserProfile).options(
+    joinedload(UserProfile.specializations)
+).filter(
+    UserProfile.user_id == user_id
+).first()
+
+specializations = db.query(
+    Specilizations
+).filter_by(
+    status=2
+).all()
+
+db.close()
+
+
+specialization_options = {
+    specialization.name: specialization.id
+    for specialization in specializations
+}
+
+my_specialization_ids = (
+    {
+        specialization.id
+        for specialization in profile.specializations
+    }
+    if profile
+    else set()
+)
+
 
 st.title("Create Post")
 
@@ -32,6 +74,20 @@ with st.form("create_post"):
     content = st.text_area(
         "What's on your mind?",
         placeholder="Write something..."
+    )
+
+    post_specialization_name = st.selectbox(
+        "Post Specialization",
+        options=list(specialization_options.keys()),
+        index=None,
+        placeholder="Select the specialization this post is about"
+    )
+
+    category = st.selectbox(
+        "Category",
+        options=list(CATEGORY_POINTS.keys()),
+        index=None,
+        placeholder="Select a category"
     )
 
     post_image = st.file_uploader(
@@ -56,6 +112,18 @@ if submit:
 
         st.error(
             "Please write something before posting."
+        )
+
+    elif not post_specialization_name:
+
+        st.error(
+            "Please select the post's specialization."
+        )
+
+    elif not category:
+
+        st.error(
+            "Please select a category."
         )
 
     else:
@@ -102,6 +170,19 @@ if submit:
 
 
 
+            post_specialization_id = specialization_options[
+                post_specialization_name
+            ]
+
+            specialization_matches = (
+                post_specialization_id in my_specialization_ids
+            )
+
+            points_earned = calculate_post_points(
+                specialization_matches,
+                category
+            )
+
 
             post = Post(
 
@@ -111,15 +192,26 @@ if submit:
 
                 image_path=image_path,
 
+                specialization_id=post_specialization_id,
+
+                category=category,
+
+                points_awarded=points_earned,
+
                 created_at=datetime.now()
             )
 
             db.add(post)
 
+            user = db.get(User, user_id)
+
+            user.points = (user.points or 0) + points_earned
+
             db.commit()
 
             st.success(
-                "Post published successfully"
+                f"Post published successfully! "
+                f"You earned {points_earned} points 🎉"
             )
 
             st.switch_page(

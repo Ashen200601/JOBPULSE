@@ -65,6 +65,62 @@ STATEMENTS = [
     """,
 
     """
+    ALTER TABLE user_profiles
+        ADD COLUMN IF NOT EXISTS company_name        VARCHAR(200),
+        ADD COLUMN IF NOT EXISTS company_description VARCHAR(1000),
+        ADD COLUMN IF NOT EXISTS company_website     VARCHAR(300),
+        ADD COLUMN IF NOT EXISTS company_location    VARCHAR(200)
+    """,
+
+    # employers no longer get a personal profile at signup, so name/
+    # birthday must be optional (their row only carries company_* fields)
+    "ALTER TABLE user_profiles ALTER COLUMN name DROP NOT NULL",
+    "ALTER TABLE user_profiles ALTER COLUMN birthday DROP NOT NULL",
+
+    # post points system
+    """
+    ALTER TABLE posts
+    ADD COLUMN IF NOT EXISTS specialization_id INTEGER
+        REFERENCES specializations(id)
+    """,
+
+    "ALTER TABLE posts ADD COLUMN IF NOT EXISTS category VARCHAR(50)",
+
+    """
+    ALTER TABLE posts
+    ADD COLUMN IF NOT EXISTS points_awarded INTEGER NOT NULL DEFAULT 0
+    """,
+
+    """
+    ALTER TABLE users
+    ADD COLUMN IF NOT EXISTS points INTEGER NOT NULL DEFAULT 0
+    """,
+
+    """
+    CREATE TABLE IF NOT EXISTS cv_requests (
+        id          SERIAL PRIMARY KEY,
+        employer_id INTEGER NOT NULL REFERENCES users(id),
+        employee_id INTEGER NOT NULL REFERENCES users(id),
+        message     TEXT,
+        status      VARCHAR(20) NOT NULL DEFAULT 'pending',
+        created_at  TIMESTAMP NOT NULL DEFAULT now(),
+        CONSTRAINT uq_cv_request UNIQUE (employer_id, employee_id)
+    )
+    """,
+
+    """
+    CREATE TABLE IF NOT EXISTS vacancy_applications (
+        id          SERIAL PRIMARY KEY,
+        vacancy_id  INTEGER NOT NULL REFERENCES vacancies(id),
+        employee_id INTEGER NOT NULL REFERENCES users(id),
+        message     TEXT,
+        status      VARCHAR(20) NOT NULL DEFAULT 'pending',
+        created_at  TIMESTAMP NOT NULL DEFAULT now(),
+        CONSTRAINT uq_vacancy_application UNIQUE (vacancy_id, employee_id)
+    )
+    """,
+
+    """
     DO $$
     BEGIN
         IF EXISTS (
@@ -141,7 +197,9 @@ STATEMENTS = [
     BEGIN
         FOREACH t IN ARRAY ARRAY[
             'users', 'user_profiles', 'posts', 'specializations',
-            'roles', 'profile_specializations'
+            'roles', 'profile_specializations', 'vacancies',
+            'vacancy_specializations', 'cv_requests',
+            'vacancy_applications'
         ]
         LOOP
             IF EXISTS (

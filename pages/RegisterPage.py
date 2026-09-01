@@ -9,8 +9,10 @@ from data.UserProfile import UserProfile
 from data.Specilizations import Specilizations
 from data.data import seed_roles
 from service.User_service import user_register
+from components.style import apply_style
 
 
+apply_style()
 
 
 st.title("JOB PULSE Sign Up")
@@ -46,6 +48,18 @@ specialization_options = {
 }
 
 
+# Selected outside the form so the personal-info fields below can react
+# to it immediately (widgets inside a form only update on submit).
+role_name = st.selectbox(
+    "I am a",
+    options=list(role_options.keys()),
+    index=None,
+    placeholder="Select your role"
+)
+
+is_employer = role_name == "employer"
+
+
 with st.form("register_form"):
 
     email = st.text_input(
@@ -57,33 +71,39 @@ with st.form("register_form"):
         type="password"
     )
 
-    full_name = st.text_input(
-        "Full Name"
-    )
+    if is_employer:
 
-    birthday = st.date_input(
-        "Birthday",
-        value=date(2000, 1, 1),
-        min_value=date(1950, 1, 1),
-        max_value=date.today()
-    )
+        st.info(
+            "You'll set up your company profile after signing in."
+        )
 
-    nic = st.text_input(
-        "NIC (optional)"
-    )
+        full_name = None
+        birthday = None
+        nic = None
+        specialization_names = []
 
-    role_name = st.selectbox(
-        "I am a",
-        options=list(role_options.keys()),
-        index=None,
-        placeholder="Select your role"
-    )
+    else:
 
-    specialization_names = st.multiselect(
-        "Specializations",
-        options=list(specialization_options.keys()),
-        placeholder="Select one or more specializations"
-    )
+        full_name = st.text_input(
+            "Full Name"
+        )
+
+        birthday = st.date_input(
+            "Birthday",
+            value=date(2000, 1, 1),
+            min_value=date(1950, 1, 1),
+            max_value=date.today()
+        )
+
+        nic = st.text_input(
+            "NIC (optional)"
+        )
+
+        specialization_names = st.multiselect(
+            "Specializations",
+            options=list(specialization_options.keys()),
+            placeholder="Select one or more specializations"
+        )
 
     register_button = st.form_submit_button(
         "Sign Up"
@@ -98,19 +118,19 @@ if register_button:
             "Please enter your email and password."
         )
 
-    elif not full_name:
-
-        st.error(
-            "Please enter your full name."
-        )
-
     elif not role_name:
 
         st.error(
             "Please select your role."
         )
 
-    elif not specialization_names:
+    elif not is_employer and not full_name:
+
+        st.error(
+            "Please enter your full name."
+        )
+
+    elif not is_employer and not specialization_names:
 
         st.error(
             "Please select at least one specialization."
@@ -123,7 +143,7 @@ if register_button:
             password=password,
             full_name=full_name,
             birthday=birthday,
-            nic=nic.strip() or None,
+            nic=(nic.strip() or None) if nic else None,
             role_id=role_options[role_name],
             specialization_ids=[
                 specialization_options[name]
