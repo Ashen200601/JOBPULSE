@@ -41,7 +41,7 @@ try:
     posts = db.query(Post).options(
         joinedload(Post.user)
             .joinedload(User.profile)
-            .joinedload(UserProfile.specialization)
+            .joinedload(UserProfile.specializations)
     ).filter(
         Post.user_id != current_user_id
     ).order_by(
@@ -100,10 +100,13 @@ else:
                         profile.name
                     )
 
-                    if profile.specialization:
+                    if profile.specializations:
 
                         st.caption(
-                            profile.specialization.name
+                            ", ".join(
+                                specialization.name
+                                for specialization in profile.specializations
+                            )
                         )
 
                 else:

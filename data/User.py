@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String
+from sqlalchemy import Column, Integer, String, ForeignKey
 from sqlalchemy.orm import relationship
 
 from database.connection import Base
@@ -23,9 +23,17 @@ class User(Base):
 
     course = Column(String(100))
 
-    role = Column(String(100))
+    role_id = Column(
+        Integer,
+        ForeignKey("roles.id")
+    )
 
     password = Column(String(100))
+
+    role = relationship(
+        "Role",
+        back_populates="users"
+    )
 
     profile = relationship(
         "UserProfile",

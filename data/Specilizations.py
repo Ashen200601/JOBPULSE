@@ -1,6 +1,8 @@
 from sqlalchemy import Column, Integer, String
+from sqlalchemy.orm import relationship
 
 from database.connection import Base
+from data.UserProfile import profile_specializations
 
 
 class Specilizations(Base):
@@ -20,4 +22,10 @@ class Specilizations(Base):
 
     status = Column(
         Integer
+    )
+
+    profiles = relationship(
+        "UserProfile",
+        secondary=profile_specializations,
+        back_populates="specializations"
     )

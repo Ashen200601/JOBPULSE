@@ -26,7 +26,7 @@ db = SessionLocal()
 try:
 
     profile = db.query(UserProfile).options(
-        joinedload(UserProfile.specialization)
+        joinedload(UserProfile.specializations)
     ).filter(
         UserProfile.user_id == user_id
     ).first()
@@ -104,12 +104,15 @@ else:
 
     with col2:
 
-        st.write("Specialization")
+        st.write("Specializations")
 
-        if profile.specialization:
+        if profile.specializations:
 
             st.write(
-                profile.specialization.name
+                ", ".join(
+                    specialization.name
+                    for specialization in profile.specializations
+                )
             )
 
         else:

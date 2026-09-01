@@ -1,7 +1,44 @@
-from sqlalchemy import Column, Integer, String, Date, ForeignKey
+from sqlalchemy import (
+    Column,
+    Integer,
+    String,
+    Date,
+    ForeignKey,
+    Table,
+    UniqueConstraint
+)
 from sqlalchemy.orm import relationship
 
 from database.connection import Base
+
+
+profile_specializations = Table(
+    "profile_specializations",
+    Base.metadata,
+    Column(
+        "id",
+        Integer,
+        primary_key=True,
+        autoincrement=True
+    ),
+    Column(
+        "user_profile_id",
+        Integer,
+        ForeignKey("user_profiles.id"),
+        nullable=False
+    ),
+    Column(
+        "specialization_id",
+        Integer,
+        ForeignKey("specializations.id"),
+        nullable=False
+    ),
+    UniqueConstraint(
+        "user_profile_id",
+        "specialization_id",
+        name="uq_profile_specialization"
+    )
+)
 
 
 class UserProfile(Base):
@@ -31,10 +68,8 @@ class UserProfile(Base):
         nullable=False
     )
 
-    specialization_id = Column(
-        Integer,
-        ForeignKey("specializations.id"),
-        nullable=False
+    nic = Column(
+        String(20)
     )
 
     address = Column(
@@ -50,6 +85,8 @@ class UserProfile(Base):
         back_populates="profile"
     )
 
-    specialization = relationship(
-        "Specilizations"
+    specializations = relationship(
+        "Specilizations",
+        secondary=profile_specializations,
+        back_populates="profiles"
     )

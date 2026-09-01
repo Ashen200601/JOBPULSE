@@ -4,6 +4,7 @@ import os
 from datetime import date
 
 from database.connection import SessionLocal
+from sqlalchemy.orm import joinedload
 from data.Specilizations import Specilizations
 from data.UserProfile import UserProfile
 from components.navbar import navbar
@@ -21,7 +22,9 @@ navbar()
 
 db = SessionLocal()
 
-profile = db.query(UserProfile).filter(
+profile = db.query(UserProfile).options(
+    joinedload(UserProfile.specializations)
+).filter(
     UserProfile.user_id == user_id
 ).first()
 
@@ -41,21 +44,14 @@ specialization_options = {
 }
 
 
-
-
-current_specialization = None
-
-if profile and profile.specialization_id:
-
-    current_specialization = next(
-        (
-            name
-            for name, specialization_id
-            in specialization_options.items()
-            if specialization_id == profile.specialization_id
-        ),
-        None
-    )
+current_specialization_names = (
+    [
+        specialization.name
+        for specialization in profile.specializations
+    ]
+    if profile
+    else []
+)
 
 
 
@@ -85,17 +81,15 @@ with st.form("account_setup"):
         max_value=date.today()
     )
 
-    specialization_name = st.selectbox(
-        "Specialization",
+    specialization_names = st.multiselect(
+        "Specializations",
         options=list(specialization_options.keys()),
-        index=(
-            list(specialization_options.keys()).index(
-                current_specialization
-            )
-            if current_specialization
-            else None
-        ),
-        placeholder="Select your specialization"
+        default=[
+            name
+            for name in current_specialization_names
+            if name in specialization_options
+        ],
+        placeholder="Select one or more specializations"
     )
 
     address = st.text_area(
@@ -121,19 +115,24 @@ if submit:
 
         st.error("Please enter your name.")
 
-    elif not specialization_name:
+    elif not specialization_names:
 
-        st.error("Please select your specialization.")
+        st.error("Please select at least one specialization.")
 
     else:
 
-        specialization_id = specialization_options[
-            specialization_name
+        selected_ids = [
+            specialization_options[specialization_name]
+            for specialization_name in specialization_names
         ]
 
         db = SessionLocal()
 
         try:
+
+            profile = db.query(UserProfile).filter(
+                UserProfile.user_id == user_id
+            ).first()
 
             photo_path = (
                 profile.profile_photo
@@ -177,19 +176,27 @@ if submit:
 
 
 
+            selected_specializations = db.query(
+                Specilizations
+            ).filter(
+                Specilizations.id.in_(selected_ids)
+            ).all()
+
+
+
             if profile:
 
                 profile.name = name
 
                 profile.birthday = birthday
 
-                profile.specialization_id = (
-                    specialization_id
-                )
-
                 profile.address = address
 
                 profile.profile_photo = photo_path
+
+                profile.specializations = (
+                    selected_specializations
+                )
 
 
 
@@ -204,11 +211,13 @@ if submit:
 
                     birthday=birthday,
 
-                    specialization_id=specialization_id,
-
                     address=address,
 
                     profile_photo=photo_path
+                )
+
+                profile.specializations = (
+                    selected_specializations
                 )
 
                 db.add(profile)
