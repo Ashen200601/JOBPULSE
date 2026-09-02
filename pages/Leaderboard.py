@@ -9,7 +9,10 @@ from data.Role import Role
 from data.UserProfile import UserProfile
 from data.Specilizations import Specilizations
 from data.Post import Post
+from data.Gig import Gig
+from data.GigOrder import GigOrder
 from data.CVRequest import CVRequest
+from data.data import competition_ranking
 from components.navbar import navbar
 
 
@@ -27,9 +30,26 @@ navbar()
 
 st.title("Leaderboard")
 
-st.write(
-    "Employees on JOB PULSE, ranked by points earned from posts."
+
+board = st.selectbox(
+    "Show",
+    options=["Employees", "Freelancers"]
 )
+
+is_freelancer_board = board == "Freelancers"
+
+
+if is_freelancer_board:
+
+    st.write(
+        "Freelancers on JOB PULSE, ranked by points earned from gig tasks."
+    )
+
+else:
+
+    st.write(
+        "Employees on JOB PULSE, ranked by points earned from posts."
+    )
 
 
 db = SessionLocal()
@@ -69,6 +89,15 @@ with col2:
     )
 
 
+role_name = "freelancer" if is_freelancer_board else "employee"
+
+score_column = (
+    User.freelancer_points
+    if is_freelancer_board
+    else User.points
+)
+
+
 db = SessionLocal()
 
 try:
@@ -79,7 +108,7 @@ try:
     ).options(
         joinedload(User.profile).joinedload(UserProfile.specializations)
     ).filter(
-        Role.name == "employee",
+        Role.name == role_name,
         User.profile.has()
     )
 
@@ -103,31 +132,50 @@ try:
             )
         )
 
-    employees = query.order_by(
-        func.coalesce(User.points, 0).desc()
+    people = query.order_by(
+        func.coalesce(score_column, 0).desc()
     ).all()
 
-    # global rank — across every user, so it matches the rank shown
-    # on each user's account page
+    # rank across everyone with this role, using their own score column
     ranking_rows = db.query(
         User.id,
-        func.coalesce(User.points, 0)
+        func.coalesce(score_column, 0)
+    ).join(
+        Role,
+        User.role_id == Role.id
+    ).filter(
+        Role.name == role_name
     ).order_by(
-        func.coalesce(User.points, 0).desc()
+        func.coalesce(score_column, 0).desc()
     ).all()
 
-    post_counts = dict(
-        db.query(
-            Post.user_id,
-            func.count(Post.id)
-        ).group_by(
-            Post.user_id
-        ).all()
-    )
+    if is_freelancer_board:
+
+        activity_counts = dict(
+            db.query(
+                GigOrder.freelancer_id,
+                func.count(GigOrder.id)
+            ).filter(
+                GigOrder.status == "completed"
+            ).group_by(
+                GigOrder.freelancer_id
+            ).all()
+        )
+
+    else:
+
+        activity_counts = dict(
+            db.query(
+                Post.user_id,
+                func.count(Post.id)
+            ).group_by(
+                Post.user_id
+            ).all()
+        )
 
     my_requested_ids = set()
 
-    if is_employer:
+    if is_employer and not is_freelancer_board:
 
         my_requested_ids = {
             request.employee_id
@@ -141,22 +189,7 @@ finally:
     db.close()
 
 
-# competition ranking — employees with the same points share a rank
-rank_by_user = {}
-
-previous_points = None
-
-current_rank = 0
-
-for position, (employee_id, points) in enumerate(ranking_rows, start=1):
-
-    if points != previous_points:
-
-        current_rank = position
-
-        previous_points = points
-
-    rank_by_user[employee_id] = current_rank
+rank_by_user = competition_ranking(ranking_rows)
 
 
 @st.dialog("Employee Details", width="large")
@@ -280,15 +313,117 @@ def show_employee(employee_id):
                     db.close()
 
 
-if not employees:
+@st.dialog("Freelancer Details", width="large")
+def show_freelancer(freelancer_id):
 
-    st.info("No employees match your search.")
+    db = SessionLocal()
+
+    try:
+
+        freelancer = db.query(User).options(
+            joinedload(User.profile).joinedload(UserProfile.specializations)
+        ).filter(
+            User.id == freelancer_id
+        ).first()
+
+        active_gigs = db.query(Gig).filter(
+            Gig.user_id == freelancer_id,
+            Gig.status == 1
+        ).order_by(
+            Gig.created_at.desc()
+        ).all()
+
+        completed_tasks = db.query(GigOrder).filter(
+            GigOrder.freelancer_id == freelancer_id,
+            GigOrder.status == "completed"
+        ).count()
+
+    finally:
+
+        db.close()
+
+    if not freelancer or not freelancer.profile:
+
+        st.write(
+            "This freelancer has not completed their profile."
+        )
+
+        return
+
+    profile = freelancer.profile
+
+    if profile.profile_photo:
+
+        st.image(
+            profile.profile_photo,
+            width=150
+        )
+
+    st.header(profile.name or freelancer.email)
+
+    st.write(
+        f"🏆 {freelancer.freelancer_points or 0} points · "
+        f"Rank #{rank_by_user.get(freelancer.id, '-')} · "
+        f"{completed_tasks} completed "
+        f"{'task' if completed_tasks == 1 else 'tasks'}"
+    )
+
+    if profile.specializations:
+
+        st.write(
+            "**Specializations:** "
+            + ", ".join(
+                specialization.name
+                for specialization in profile.specializations
+            )
+        )
+
+    st.write(f"**Email:** {freelancer.email}")
+
+    st.divider()
+
+    st.subheader("Active gigs")
+
+    if not active_gigs:
+
+        st.caption("No active gigs.")
+
+    for gig in active_gigs:
+
+        with st.container(border=True):
+
+            st.markdown(f"**{gig.title}**")
+
+            meta = [
+                value
+                for value in [
+                    gig.category,
+                    f"💰 {gig.price}" if gig.price else None,
+                    f"⏱️ {gig.delivery_time}" if gig.delivery_time else None
+                ]
+                if value
+            ]
+
+            if meta:
+
+                st.caption(" · ".join(meta))
+
+
+if not people:
+
+    st.info(f"No {role_name}s match your search.")
 
 else:
 
-    for employee in employees:
+    for person in people:
 
-        profile = employee.profile
+        profile = person.profile
+
+        score = (
+            person.freelancer_points
+            if is_freelancer_board
+            else person.points
+        ) or 0
 
         with st.container(border=True):
 
@@ -297,12 +432,12 @@ else:
             with col1:
 
                 st.subheader(
-                    f"#{rank_by_user.get(employee.id, '-')}"
+                    f"#{rank_by_user.get(person.id, '-')}"
                 )
 
             with col2:
 
-                st.write(f"**{profile.name or employee.email}**")
+                st.write(f"**{profile.name or person.email}**")
 
                 if profile.specializations:
 
@@ -313,23 +448,45 @@ else:
                         )
                     )
 
-                st.caption(
-                    f"{post_counts.get(employee.id, 0)} posts"
-                )
+                if is_freelancer_board:
+
+                    done = activity_counts.get(person.id, 0)
+
+                    st.caption(
+                        f"{done} completed "
+                        f"{'task' if done == 1 else 'tasks'}"
+                    )
+
+                else:
+
+                    st.caption(
+                        f"{activity_counts.get(person.id, 0)} posts"
+                    )
 
             with col3:
 
-                st.write(f"🏆 {employee.points or 0}")
+                st.write(f"🏆 {score}")
 
-                label = (
-                    "Requested"
-                    if employee.id in my_requested_ids
-                    else "View details"
-                )
+                if is_freelancer_board:
 
-                if st.button(
-                    label,
-                    key=f"view_{employee.id}"
-                ):
+                    if st.button(
+                        "View details",
+                        key=f"view_{person.id}"
+                    ):
 
-                    show_employee(employee.id)
+                        show_freelancer(person.id)
+
+                else:
+
+                    label = (
+                        "Requested"
+                        if person.id in my_requested_ids
+                        else "View details"
+                    )
+
+                    if st.button(
+                        label,
+                        key=f"view_{person.id}"
+                    ):
+
+                        show_employee(person.id)

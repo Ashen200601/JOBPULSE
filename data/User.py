@@ -35,6 +35,12 @@ class User(Base):
         default=0
     )
 
+    # separate from `points` — earned from gig tasks, not posts
+    freelancer_points = Column(
+        Integer,
+        default=0
+    )
+
     role = relationship(
         "Role",
         back_populates="users"
@@ -53,5 +59,10 @@ class User(Base):
 
     vacancies = relationship(
         "Vacancy",
+        back_populates="user"
+    )
+
+    gigs = relationship(
+        "Gig",
         back_populates="user"
     )

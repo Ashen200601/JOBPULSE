@@ -19,9 +19,69 @@ from data.User import User
 from data.UserProfile import UserProfile
 from data.Post import Post
 from data.Specilizations import Specilizations
+from data.Gig import Gig
+from data.GigOrder import GigOrder
 
 
 STATEMENTS = [
+
+    """
+    CREATE TABLE IF NOT EXISTS gigs (
+        id            SERIAL PRIMARY KEY,
+        user_id       INTEGER NOT NULL REFERENCES users(id),
+        title         VARCHAR(200) NOT NULL,
+        description   TEXT NOT NULL,
+        price         VARCHAR(100) NOT NULL,
+        delivery_time VARCHAR(100),
+        category      VARCHAR(100),
+        image_path    VARCHAR(500),
+        status        INTEGER NOT NULL DEFAULT 1,
+        created_at    TIMESTAMP NOT NULL DEFAULT now()
+    )
+    """,
+
+    """
+    CREATE TABLE IF NOT EXISTS gig_specializations (
+        id                SERIAL PRIMARY KEY,
+        gig_id            INTEGER NOT NULL REFERENCES gigs(id),
+        specialization_id INTEGER NOT NULL REFERENCES specializations(id),
+        CONSTRAINT uq_gig_specialization
+            UNIQUE (gig_id, specialization_id)
+    )
+    """,
+
+    """
+    CREATE TABLE IF NOT EXISTS gig_orders (
+        id            SERIAL PRIMARY KEY,
+        gig_id        INTEGER NOT NULL REFERENCES gigs(id),
+        client_id     INTEGER NOT NULL REFERENCES users(id),
+        freelancer_id INTEGER NOT NULL REFERENCES users(id),
+        description   TEXT NOT NULL,
+        contact_no    VARCHAR(50),
+        notes         TEXT,
+        status        VARCHAR(20) NOT NULL DEFAULT 'pending',
+        start_date    DATE,
+        end_date      DATE,
+        created_at    TIMESTAMP NOT NULL DEFAULT now()
+    )
+    """,
+
+
+    # backfill freelancer_points from existing gig orders (idempotent —
+    # recomputed from scratch: accepted tasks x10 + completed x15)
+    """
+    UPDATE users u
+    SET freelancer_points = COALESCE((
+        SELECT
+            COUNT(*) FILTER (
+                WHERE o.status IN
+                    ('accepted', 'started', 'delivered', 'completed')
+            ) * 10
+            + COUNT(*) FILTER (WHERE o.status = 'completed') * 15
+        FROM gig_orders o
+        WHERE o.freelancer_id = u.id
+    ), 0)
+    """,
 
     """
     CREATE TABLE IF NOT EXISTS roles (
@@ -94,6 +154,11 @@ STATEMENTS = [
     """
     ALTER TABLE users
     ADD COLUMN IF NOT EXISTS points INTEGER NOT NULL DEFAULT 0
+    """,
+
+    """
+    ALTER TABLE users
+    ADD COLUMN IF NOT EXISTS freelancer_points INTEGER NOT NULL DEFAULT 0
     """,
 
     """
@@ -199,7 +264,8 @@ STATEMENTS = [
             'users', 'user_profiles', 'posts', 'specializations',
             'roles', 'profile_specializations', 'vacancies',
             'vacancy_specializations', 'cv_requests',
-            'vacancy_applications'
+            'vacancy_applications', 'gigs', 'gig_specializations',
+            'gig_orders'
         ]
         LOOP
             IF EXISTS (

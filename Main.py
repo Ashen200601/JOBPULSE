@@ -8,6 +8,8 @@ from data.UserProfile import UserProfile
 from data.Post import Post
 from data.Vacancy import Vacancy
 from data.VacancyApplication import VacancyApplication
+from data.Gig import Gig
+from data.GigOrder import GigOrder
 from data.CVRequest import CVRequest
 from data.data import seed_roles
 from components.navbar import navbar

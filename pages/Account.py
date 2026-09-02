@@ -5,11 +5,13 @@ from sqlalchemy import func
 from sqlalchemy.orm import joinedload
 
 from data.User import User
+from data.Role import Role
 from data.UserProfile import UserProfile
 from data.Post import Post
 from data.Vacancy import Vacancy
 from data.VacancyApplication import VacancyApplication
 from data.CVRequest import CVRequest
+from data.Gig import Gig
 from components.navbar import navbar
 
 
@@ -26,6 +28,8 @@ user_id = st.session_state["user_id"]
 user_role = st.session_state.get("user_role")
 
 is_employer = user_role == "employer"
+
+is_freelancer = user_role == "freelancer"
 
 
 navbar()
@@ -54,6 +58,18 @@ try:
         Vacancy.created_at.desc()
     ).all()
 
+    gigs = []
+
+    if is_freelancer:
+
+        gigs = db.query(Gig).options(
+            joinedload(Gig.specializations)
+        ).filter(
+            Gig.user_id == user_id
+        ).order_by(
+            Gig.created_at.desc()
+        ).all()
+
     cv_requests_received = []
 
     cv_requests_sent = []
@@ -62,18 +78,41 @@ try:
 
     applications_by_vacancy = {}
 
-    # rank across every user, by points
-    my_points = user.points or 0
+    if is_freelancer:
 
-    ahead = db.query(
-        func.count(User.id)
-    ).filter(
-        func.coalesce(User.points, 0) > my_points
-    ).scalar()
+        # freelancers are ranked separately, by gig-task points, among
+        # freelancers only
+        my_points = user.freelancer_points or 0
 
-    total_users = db.query(
-        func.count(User.id)
-    ).scalar()
+        score_column = func.coalesce(User.freelancer_points, 0)
+
+        rank_scope = db.query(User).join(
+            Role,
+            User.role_id == Role.id
+        ).filter(
+            Role.name == "freelancer"
+        )
+
+        ahead = rank_scope.filter(
+            score_column > my_points
+        ).count()
+
+        total_users = rank_scope.count()
+
+    else:
+
+        # rank across every user, by post points
+        my_points = user.points or 0
+
+        ahead = db.query(
+            func.count(User.id)
+        ).filter(
+            func.coalesce(User.points, 0) > my_points
+        ).scalar()
+
+        total_users = db.query(
+            func.count(User.id)
+        ).scalar()
 
     rank = ahead + 1
 
@@ -467,14 +506,18 @@ else:
         rank_col, points_col = st.columns(2)
 
         rank_col.metric(
-            "Rank",
+            "Freelancer Rank" if is_freelancer else "Rank",
             f"#{rank}",
-            help=f"Out of {total_users} users"
+            help=(
+                f"Out of {total_users} freelancers"
+                if is_freelancer
+                else f"Out of {total_users} users"
+            )
         )
 
         points_col.metric(
-            "Points",
-            user.points or 0
+            "Freelancer Points" if is_freelancer else "Points",
+            (user.freelancer_points if is_freelancer else user.points) or 0
         )
 
 
@@ -669,6 +712,112 @@ else:
                         f"{application.status.capitalize()} · "
                         f"{application.created_at.strftime('%B %d, %Y')}"
                     )
+
+
+        if is_freelancer:
+
+            st.divider()
+
+            st.subheader("My Gigs")
+
+            st.caption(
+                "Gigs are separate from the points and ranking system."
+            )
+
+            if st.button("➕ Create Gig"):
+
+                st.switch_page("pages/AddGig.py")
+
+            if not gigs:
+
+                st.info(
+                    "You haven't created any gigs yet."
+                )
+
+            else:
+
+                for gig in gigs:
+
+                    with st.container(border=True):
+
+                        st.markdown(f"**{gig.title}**")
+
+                        status_label = (
+                            "Active"
+                            if gig.status == 1
+                            else "Paused"
+                        )
+
+                        meta = [
+                            value
+                            for value in [
+                                status_label,
+                                gig.category,
+                                f"💰 {gig.price}" if gig.price else None,
+                                f"⏱️ {gig.delivery_time}"
+                                if gig.delivery_time
+                                else None,
+                                gig.created_at.strftime("%B %d, %Y")
+                            ]
+                            if value
+                        ]
+
+                        st.caption(" · ".join(meta))
+
+                        if gig.image_path:
+
+                            st.image(
+                                gig.image_path,
+                                width=240
+                            )
+
+                        st.write(gig.description)
+
+                        if gig.status == 1:
+
+                            if st.button(
+                                "Pause gig",
+                                key=f"pause_gig_{gig.id}"
+                            ):
+
+                                db = SessionLocal()
+
+                                try:
+
+                                    row = db.get(Gig, gig.id)
+
+                                    row.status = 0
+
+                                    db.commit()
+
+                                finally:
+
+                                    db.close()
+
+                                st.rerun()
+
+                        else:
+
+                            if st.button(
+                                "Activate gig",
+                                key=f"activate_gig_{gig.id}"
+                            ):
+
+                                db = SessionLocal()
+
+                                try:
+
+                                    row = db.get(Gig, gig.id)
+
+                                    row.status = 1
+
+                                    db.commit()
+
+                                finally:
+
+                                    db.close()
+
+                                st.rerun()
 
 
         st.divider()

@@ -15,9 +15,11 @@ def navbar():
         col4,
         col5,
         col6,
-        col7
+        col7,
+        col8,
+        col9
     ) = st.columns(
-        [2.4, 1, 1, 1.35, 1.5, 1.1, 1]
+        [1.7, 1, 1, 1.35, 1, 1.1, 1.5, 1.1, 1]
     )
 
     # Logo
@@ -39,18 +41,28 @@ def navbar():
         if st.button("Companies", use_container_width=True):
             st.switch_page("pages/Companies.py")
 
-    # Leaderboard
+    # Gigs
     with col5:
+        if st.button("Gigs", use_container_width=True):
+            st.switch_page("pages/Gigs.py")
+
+    # Tasks
+    with col6:
+        if st.button("Tasks", use_container_width=True):
+            st.switch_page("pages/Tasks.py")
+
+    # Leaderboard
+    with col7:
         if st.button("Leaderboard", use_container_width=True):
             st.switch_page("pages/Leaderboard.py")
 
     # Account
-    with col6:
+    with col8:
         if st.button("Account", use_container_width=True):
             st.switch_page("pages/Account.py")
 
     # Setup Account
-    with col7:
+    with col9:
         if st.button("Profile", use_container_width=True):
             st.switch_page("pages/SetupAcoount.py")
 

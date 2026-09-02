@@ -9,7 +9,11 @@ from data.Post import Post
 from data.User import User
 from data.UserProfile import UserProfile
 from data.Specilizations import Specilizations
-from data.data import calculate_post_points, CATEGORY_POINTS
+from data.data import (
+    calculate_post_points,
+    CATEGORY_POINTS,
+    FREELANCER_POST_CATEGORY
+)
 from components.navbar import navbar
 
 
@@ -27,6 +31,8 @@ if st.session_state.get("user_role") == "employer":
 
 
 user_id = st.session_state["user_id"]
+
+is_freelancer = st.session_state.get("user_role") == "freelancer"
 
 navbar()
 
@@ -83,12 +89,23 @@ with st.form("create_post"):
         placeholder="Select the specialization this post is about"
     )
 
-    category = st.selectbox(
-        "Category",
-        options=list(CATEGORY_POINTS.keys()),
-        index=None,
-        placeholder="Select a category"
-    )
+    if is_freelancer:
+
+        st.caption(
+            f"Freelancer posts are always in the "
+            f"**{FREELANCER_POST_CATEGORY}** category."
+        )
+
+        category = FREELANCER_POST_CATEGORY
+
+    else:
+
+        category = st.selectbox(
+            "Category",
+            options=list(CATEGORY_POINTS.keys()),
+            index=None,
+            placeholder="Select a category"
+        )
 
     post_image = st.file_uploader(
         "Add an image",
