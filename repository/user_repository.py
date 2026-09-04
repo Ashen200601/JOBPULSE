@@ -1,3 +1,5 @@
+from sqlalchemy.orm import joinedload
+
 from database.connection import SessionLocal
 from data.User import User
 
@@ -49,7 +51,9 @@ class UserRepository:
         db = SessionLocal()
 
         try:
-            return db.query(User).filter(
+            return db.query(User).options(
+                joinedload(User.role)
+            ).filter(
                 User.email == email
             ).first()
 

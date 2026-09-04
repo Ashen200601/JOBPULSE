@@ -1,11 +1,13 @@
 import streamlit as st
 
 from service.User_service import user_Login
+from components.style import apply_style
 
 
+apply_style()
 
 
-st.title("🔐 JOB PULSE Login")
+st.title("JOB PULSE Login")
 
 st.write("Login to your account")
 
@@ -46,6 +48,9 @@ if login_button:
             st.session_state["logged_in"] = True
             st.session_state["user_id"] = user.id
             st.session_state["user_email"] = user.email
+            st.session_state["user_role"] = (
+                user.role.name if user.role else None
+            )
 
             st.success(
                 f"Welcome {user.email}! 🎉"
@@ -58,3 +63,12 @@ if login_button:
             st.error(
                 "Invalid email or password."
             )
+
+
+st.divider()
+
+st.write("Don't have an account?")
+
+if st.button("Sign Up"):
+
+    st.switch_page("pages/RegisterPage.py")
