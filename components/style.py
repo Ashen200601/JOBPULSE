@@ -18,6 +18,16 @@ _STYLE = """
         background: transparent;
     }
 
+
+    /* ---- hide default multipage nav sidebar (custom navbar replaces it) ---- */
+    [data-testid="stSidebar"] {
+        display: none;
+    }
+
+    [data-testid="collapsedControl"] {
+        display: none;
+    }
+
     .block-container {
         padding-top: 2.5rem;
         max-width: 1100px;

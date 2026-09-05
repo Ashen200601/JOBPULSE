@@ -48,7 +48,7 @@ class Post(Base):
         String(50)
     )
 
-    # points this post earned toward the author's total, kept for display
+    
     points_awarded = Column(
         Integer,
         default=0

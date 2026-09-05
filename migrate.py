@@ -126,6 +126,17 @@ STATEMENTS = [
 
     """
     ALTER TABLE user_profiles
+    ADD COLUMN IF NOT EXISTS gender VARCHAR(10)
+    """,
+
+    """
+    ALTER TABLE user_profiles
+        ADD COLUMN IF NOT EXISTS employment_status VARCHAR(20),
+        ADD COLUMN IF NOT EXISTS institution        VARCHAR(200)
+    """,
+
+    """
+    ALTER TABLE user_profiles
         ADD COLUMN IF NOT EXISTS company_name        VARCHAR(200),
         ADD COLUMN IF NOT EXISTS company_description VARCHAR(1000),
         ADD COLUMN IF NOT EXISTS company_website     VARCHAR(300),

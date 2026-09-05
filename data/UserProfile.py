@@ -72,6 +72,20 @@ class UserProfile(Base):
         String(20)
     )
 
+    gender = Column(
+        String(10)
+    )
+
+    # employee-only: "Student" or "Employee"
+    employment_status = Column(
+        String(20)
+    )
+
+    # employee-only, set when employment_status is "Student"
+    institution = Column(
+        String(200)
+    )
+
     address = Column(
         String(500)
     )

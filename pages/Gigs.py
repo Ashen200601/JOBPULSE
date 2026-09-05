@@ -1,3 +1,5 @@
+import base64
+import os
 from datetime import datetime
 
 import streamlit as st
@@ -88,6 +90,104 @@ def gig_author(gig):
     return name.replace("*", "").replace("_", "").strip()
 
 
+def render_gig_avatar(name, photo_path):
+
+    if photo_path and os.path.exists(photo_path):
+
+        with open(photo_path, "rb") as f:
+            photo_b64 = base64.b64encode(f.read()).decode()
+
+        photo_ext = (
+            os.path.splitext(photo_path)[1].lstrip(".")
+            or "jpeg"
+        )
+
+        st.markdown(
+            f"""
+            <div class="gig-avatar"
+                 style="background-image:url('data:image/{photo_ext};base64,{photo_b64}')">
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
+
+    else:
+
+        initial = name[:1].upper() if name else "?"
+
+        st.markdown(
+            f'<div class="gig-avatar gig-avatar-fallback">{initial}</div>',
+            unsafe_allow_html=True
+        )
+
+
+st.markdown(
+    """
+    <style>
+        .gig-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background-size: cover;
+            background-position: center;
+            flex-shrink: 0;
+        }
+
+        .gig-avatar-fallback {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #3B82F6, #2563EB);
+            color: #FFFFFF;
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        .gig-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: #F3F7FC;
+        }
+
+        .gig-meta {
+            font-size: 0.8rem;
+            color: #7C8BA1;
+            margin-top: 0.1rem;
+        }
+
+        .gig-badge-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+            margin: 0.7rem 0 0.9rem;
+        }
+
+        .gig-badge {
+            display: inline-block;
+            padding: 0.2rem 0.65rem;
+            border-radius: 999px;
+            background: rgba(120, 160, 220, 0.12);
+            border: 1px solid rgba(120, 160, 220, 0.22);
+            color: #A9B7CC;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .gig-badge.is-tag {
+            background: rgba(59, 130, 246, 0.12);
+            border-color: rgba(59, 130, 246, 0.22);
+            color: #93C5FD;
+        }
+
+        [data-testid="stImage"] img {
+            border-radius: 14px;
+        }
+    </style>
+    """,
+    unsafe_allow_html=True
+)
+
+
 if keyword and keyword.strip():
 
     needle = keyword.strip().lower()
@@ -135,7 +235,7 @@ def show_gig(gig_id):
 
         st.image(
             gig.image_path,
-            width=420
+            width=480
         )
 
     meta = [
@@ -148,18 +248,24 @@ def show_gig(gig_id):
         if value
     ]
 
-    if meta:
+    tags = [
+        specialization.name
+        for specialization in gig.specializations
+    ]
 
-        st.caption(" · ".join(meta))
+    if meta or tags:
 
-    if gig.specializations:
+        badges_html = "".join(
+            f'<span class="gig-badge">{value}</span>'
+            for value in meta
+        ) + "".join(
+            f'<span class="gig-badge is-tag">🏷️ {tag}</span>'
+            for tag in tags
+        )
 
-        st.caption(
-            "🏷️ "
-            + ", ".join(
-                specialization.name
-                for specialization in gig.specializations
-            )
+        st.markdown(
+            f'<div class="gig-badge-row">{badges_html}</div>',
+            unsafe_allow_html=True
         )
 
     st.write(gig.description)
@@ -292,24 +398,20 @@ else:
 
             with avatar_col:
 
-                if profile and profile.profile_photo:
-
-                    st.image(
-                        profile.profile_photo,
-                        width=48
-                    )
-
-                else:
-
-                    st.markdown("### 👤")
+                render_gig_avatar(
+                    gig_author(gig),
+                    profile.profile_photo if profile else None
+                )
 
             with info_col:
 
-                st.markdown(f"**{gig.title}**")
-
-                st.caption(
-                    f"by {gig_author(gig)}  ·  "
-                    f"{gig.created_at.strftime('%b %d, %Y')}"
+                st.markdown(
+                    f"""
+                    <div class="gig-title">{gig.title}</div>
+                    <div class="gig-meta">by {gig_author(gig)}  ·
+                        {gig.created_at.strftime('%b %d, %Y')}</div>
+                    """,
+                    unsafe_allow_html=True
                 )
 
             meta = [
@@ -324,13 +426,21 @@ else:
 
             if meta:
 
-                st.caption(" · ".join(meta))
+                badges_html = "".join(
+                    f'<span class="gig-badge">{value}</span>'
+                    for value in meta
+                )
+
+                st.markdown(
+                    f'<div class="gig-badge-row">{badges_html}</div>',
+                    unsafe_allow_html=True
+                )
 
             if gig.image_path:
 
                 st.image(
                     gig.image_path,
-                    width=320
+                    width=400
                 )
 
             preview = gig.description.strip().replace("\n", " ")

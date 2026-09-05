@@ -1,5 +1,15 @@
 import streamlit as st
 
+from data.Role import Role
+from data.User import User
+from data.Specilizations import Specilizations
+from data.UserProfile import UserProfile
+from data.Post import Post
+from data.Vacancy import Vacancy
+from data.VacancyApplication import VacancyApplication
+from data.Gig import Gig
+from data.GigOrder import GigOrder
+from data.CVRequest import CVRequest
 from service.User_service import user_Login
 from components.style import apply_style
 

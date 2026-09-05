@@ -1,3 +1,6 @@
+import base64
+import os
+
 import streamlit as st
 
 from database.connection import SessionLocal
@@ -15,7 +18,141 @@ from data.Gig import Gig
 from components.navbar import navbar
 
 
+def render_profile_header(display_name, photo_path, subtitle_lines=None):
 
+    if photo_path and os.path.exists(photo_path):
+
+        with open(photo_path, "rb") as f:
+            photo_b64 = base64.b64encode(f.read()).decode()
+
+        photo_ext = (
+            os.path.splitext(photo_path)[1].lstrip(".")
+            or "jpeg"
+        )
+
+        avatar_html = (
+            f'<div class="profile-avatar" '
+            f'style="background-image:url(\'data:image/{photo_ext};base64,{photo_b64}\')">'
+            f'</div>'
+        )
+
+    else:
+
+        initial = display_name[:1].upper() if display_name else "?"
+
+        avatar_html = (
+            f'<div class="profile-avatar profile-avatar-fallback">{initial}</div>'
+        )
+
+    subtitle_html = "".join(
+        f'<div class="profile-subtitle">{line}</div>'
+        for line in (subtitle_lines or [])
+        if line
+    )
+
+    st.markdown(
+        f"""
+        <style>
+            .profile-header {{
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                text-align: center;
+                padding: 1.75rem 0 0.5rem;
+            }}
+
+            .profile-avatar {{
+                width: 128px;
+                height: 128px;
+                border-radius: 50%;
+                background-size: cover;
+                background-position: center;
+                border: 3px solid rgba(120, 160, 220, 0.25);
+                box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
+                margin-bottom: 1rem;
+            }}
+
+            .profile-avatar-fallback {{
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                background: linear-gradient(135deg, #3B82F6, #2563EB);
+                color: #FFFFFF;
+                font-size: 2.6rem;
+                font-weight: 700;
+            }}
+
+            .profile-name {{
+                font-size: 1.6rem;
+                font-weight: 700;
+                color: #F3F7FC;
+            }}
+
+            .profile-subtitle {{
+                font-size: 0.9rem;
+                color: #A8A8A8;
+                margin-top: 0.15rem;
+            }}
+        </style>
+
+        <div class="profile-header">
+            {avatar_html}
+            <div class="profile-name">{display_name}</div>
+            {subtitle_html}
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+
+
+def render_field(label, value):
+
+    st.markdown(
+        f"""
+        <style>
+            .field-block {{
+                margin-bottom: 1.1rem;
+            }}
+
+            .field-label {{
+                font-size: 0.72rem;
+                font-weight: 700;
+                color: #7C8BA1;
+                text-transform: uppercase;
+                letter-spacing: 0.6px;
+                margin-bottom: 0.25rem;
+            }}
+
+            .field-value {{
+                font-size: 1.02rem;
+                font-weight: 500;
+                color: #F3F7FC;
+                line-height: 1.5;
+            }}
+
+            .field-value.is-empty {{
+                color: #6B7A90;
+                font-style: italic;
+                font-weight: 400;
+            }}
+        </style>
+        """,
+        unsafe_allow_html=True
+    )
+
+    is_empty = not value
+
+    st.markdown(
+        f"""
+        <div class="field-block">
+            <div class="field-label">{label}</div>
+            <div class="field-value {'is-empty' if is_empty else ''}">
+                {value if value else "Not provided"}
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
 
 
 if not st.session_state.get("logged_in", False):
@@ -194,54 +331,30 @@ if is_employer:
 
     else:
 
-        if profile.profile_photo:
-
-            st.image(
-                profile.profile_photo,
-                width=180
-            )
-
-        else:
-
-            st.info(
-                "No company logo uploaded."
-            )
-
-
-        st.header(profile.company_name)
-
-        if profile.company_location:
-
-            st.caption(profile.company_location)
-
-        if profile.company_website:
-
-            st.write(profile.company_website)
-
-
-        st.subheader("About")
-
-        st.write(
-            profile.company_description
-            if profile.company_description
-            else "Not provided"
+        render_profile_header(
+            profile.company_name,
+            profile.profile_photo,
+            subtitle_lines=[
+                profile.company_location,
+                profile.company_website
+            ]
         )
 
 
-        st.subheader("Specializations")
+        render_field(
+            "About",
+            profile.company_description
+        )
 
-        if profile.specializations:
-
-            st.write(
-                ", ".join(
-                    specialization.name
-                    for specialization in profile.specializations
-                )
+        render_field(
+            "Specializations",
+            ", ".join(
+                specialization.name
+                for specialization in profile.specializations
             )
-
-        else:
-
-            st.write("Not provided")
+            if profile.specializations
+            else None
+        )
 
 
         st.divider()
@@ -483,24 +596,11 @@ else:
 
     else:
 
-
-        if profile.profile_photo:
-
-            st.image(
-                profile.profile_photo,
-                width=180
-            )
-
-        else:
-
-            st.info(
-                "No profile photo uploaded."
-            )
-
-
-
-
-        st.header(profile.name)
+        render_profile_header(
+            profile.name,
+            profile.profile_photo,
+            subtitle_lines=[user_role.capitalize() if user_role else None]
+        )
 
 
         rank_col, points_col = st.columns(2)
@@ -527,44 +627,54 @@ else:
 
         with col1:
 
-            st.write("Birthday")
-
-            st.write(
-                profile.birthday.strftime(
-                    "%B %d, %Y"
-                )
+            render_field(
+                "Birthday",
+                profile.birthday.strftime("%B %d, %Y")
                 if profile.birthday
-                else "Not provided"
+                else None
             )
-
 
         with col2:
 
-            st.write("Specializations")
+            render_field(
+                "Gender",
+                profile.gender
+            )
 
-            if profile.specializations:
-
-                st.write(
-                    ", ".join(
-                        specialization.name
-                        for specialization in profile.specializations
-                    )
-                )
-
-            else:
-
-                st.write("Not provided")
-
-
-
-        st.subheader("Address")
-
-        st.write(
-            profile.address
-            if profile.address
-            else "Not provided"
+        render_field(
+            "Specializations",
+            ", ".join(
+                specialization.name
+                for specialization in profile.specializations
+            )
+            if profile.specializations
+            else None
         )
 
+        if user_role == "employee":
+
+            status_col, institution_col = st.columns(2)
+
+            with status_col:
+
+                render_field(
+                    "Status",
+                    profile.employment_status
+                )
+
+            if profile.employment_status == "Student":
+
+                with institution_col:
+
+                    render_field(
+                        "University / School",
+                        profile.institution
+                    )
+
+        render_field(
+            "Address",
+            profile.address
+        )
 
 
         st.divider()

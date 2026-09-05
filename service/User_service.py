@@ -15,7 +15,10 @@ def user_register(
     birthday,
     nic,
     role_id,
-    specialization_ids
+    specialization_ids,
+    gender=None,
+    employment_status=None,
+    institution=None
 ):
 
     db = SessionLocal()
@@ -43,7 +46,10 @@ def user_register(
             user.profile = UserProfile(
                 name=full_name,
                 birthday=birthday,
-                nic=nic
+                nic=nic,
+                gender=gender,
+                employment_status=employment_status,
+                institution=institution
             )
 
             if specialization_ids:
